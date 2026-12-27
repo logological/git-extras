@@ -12,6 +12,8 @@ then
 	exit 1
 fi
 
+export GIT_LITERAL_PATHSPECS=1
+
 for f in "$@"
 do
 	if [ -d "$f" ]
