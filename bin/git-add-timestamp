@@ -7,7 +7,8 @@
 # to their modification timestamps
 
 usage() {
-    >&2 echo "Usage: git add-timestamp [<option>...] [--] <pathspec>..."
+    >&2 echo "Usage: git add-timestamp [--timestamp=(both|author|committer)]" \
+        "[<option>...] [--] <pathspec>..."
     exit 1
 }
 
@@ -19,6 +20,7 @@ fail() {
 }
 
 options=()
+timestamp_mode=both
 ignore_errors=
 status=0
 
@@ -32,6 +34,15 @@ do
         --pathspec-f*) # includes abbreviated forms
             >&2 echo "Unsupported option: $1"
             exit 1
+            ;;
+        --timestamp=*)
+            timestamp_mode=${1#*=}
+            shift
+            ;;
+        --timestamp)
+            [ $# -ge 2 ] || usage
+            timestamp_mode=$2
+            shift 2
             ;;
         --chmod|--unified|--inter-hunk-context|-U) # value is the next argument
             [ $# -ge 2 ] || usage
@@ -48,6 +59,11 @@ do
             ;;
     esac
 done
+
+case $timestamp_mode in
+    both|author|committer) ;;
+    *) usage ;;
+esac
 
 [ $# -gt 0 ] || usage
 
@@ -68,7 +84,8 @@ do
 
     if [ -d "$f" ] && [ ! -L "$f" ]
     then
-        ( cd -- "$f" && git add-timestamp "${options[@]}" -- * ) ||
+        ( cd -- "$f" &&
+          git add-timestamp --timestamp="$timestamp_mode" "${options[@]}" -- * ) ||
             fail "Can't process directory $f"
     elif [ -f "$f" ] || [ -L "$f" ]
     then
@@ -92,8 +109,8 @@ do
             *) fail "Can't diff $f"; continue ;;
         esac
 
-        export GIT_AUTHOR_DATE="$timestamp"
-        export GIT_COMMITTER_DATE="$timestamp"
+        [ "$timestamp_mode" != committer ] && export GIT_AUTHOR_DATE="$timestamp"
+        [ "$timestamp_mode" != author ] && export GIT_COMMITTER_DATE="$timestamp"
 
         git commit -m "Import $f" -- "$f" || fail "Can't commit $f"
     fi
