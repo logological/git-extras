@@ -43,7 +43,7 @@ do
         export GIT_AUTHOR_DATE="$TIMESTAMP"
         export GIT_COMMITTER_DATE="$TIMESTAMP"
 
-        if ! git commit -m "Added $f" -- "$f"
+        if ! git commit -m "Import $f" -- "$f"
         then
             >&2 echo "Can't commit $f"
         fi
