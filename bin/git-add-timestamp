@@ -18,7 +18,7 @@ for f in "$@"
 do
 	if [ -d "$f" ]
 	then
-		( cd -- "$f" && git add-timestamp -- * ) || exit 1
+		( cd -- "$f" && git add-timestamp * ) || exit 1
 	elif [ -f "$f" ]
 	then
 		TIMESTAMP=$(stat -c "%y" -- "$f") || >&2 echo "Can't stat $f"
