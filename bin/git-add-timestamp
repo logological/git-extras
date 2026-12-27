@@ -6,11 +6,50 @@
 # Adds and commits files to a Git repository, dating the commits
 # to their modification timestamps
 
-if [ $# -eq 0 ]
-then
-    >&2 echo "Usage: git add-timestamp [<pathspec>...]"
+usage() {
+    >&2 echo "Usage: git add-timestamp [<option>...] [--] <pathspec>..."
     exit 1
-fi
+}
+
+# Report an error, then exit unless --ignore-errors was given
+fail() {
+    >&2 echo "$1"
+    [ -n "$ignore_errors" ] || exit 1
+    status=1
+}
+
+options=()
+ignore_errors=
+status=0
+
+while [ $# -gt 0 ]
+do
+    case $1 in
+        --)
+            shift
+            break
+            ;;
+        --pathspec-f*) # includes abbreviated forms
+            >&2 echo "Unsupported option: $1"
+            exit 1
+            ;;
+        --chmod|--unified|--inter-hunk-context|-U) # value is the next argument
+            [ $# -ge 2 ] || usage
+            options+=("$1" "$2")
+            shift 2
+            ;;
+        -?*)
+            [ "$1" = "--ignore-errors" ] && ignore_errors=1
+            options+=("$1")
+            shift
+            ;;
+        *)
+            break
+            ;;
+    esac
+done
+
+[ $# -gt 0 ] || usage
 
 export GIT_LITERAL_PATHSPECS=1
 shopt -s dotglob
@@ -29,31 +68,35 @@ do
 
     if [ -d "$f" ] && [ ! -L "$f" ]
     then
-        ( cd -- "$f" && git add-timestamp * ) || exit 1
+        ( cd -- "$f" && git add-timestamp "${options[@]}" -- * ) ||
+            fail "Can't process directory $f"
     elif [ -f "$f" ] || [ -L "$f" ]
     then
-
         if ! timestamp=$(mtime "$f")
         then
-            >&2 echo "Can't stat $f"
+            fail "Can't stat $f"
             continue
         fi
 
-        if ! git add -- "$f"
+        if ! git add "${options[@]}" -- "$f"
         then
-            >&2 echo "Can't add $f"
+            fail "Can't add $f"
             continue
         fi
 
-        # Skip unchanged files
-        git diff --cached --quiet -- "$f" && continue
+        # Exit status: 0 = unchanged, 1 = changed, other = error
+        git diff --cached --quiet -- "$f"
+        case $? in
+            0) continue ;;
+            1) ;;
+            *) fail "Can't diff $f"; continue ;;
+        esac
 
         export GIT_AUTHOR_DATE="$timestamp"
         export GIT_COMMITTER_DATE="$timestamp"
 
-        if ! git commit -m "Import $f" -- "$f"
-        then
-            >&2 echo "Can't commit $f"
-        fi
+        git commit -m "Import $f" -- "$f" || fail "Can't commit $f"
     fi
 done
+
+exit "$status"
