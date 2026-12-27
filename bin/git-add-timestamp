@@ -13,9 +13,12 @@ then
 fi
 
 export GIT_LITERAL_PATHSPECS=1
+shopt -s dotglob
 
 for f in "$@"
 do
+    [ "$(basename -- "$f")" = ".git" ] && continue
+
     if [ -d "$f" ]
     then
         ( cd -- "$f" && git add-timestamp * ) || exit 1
