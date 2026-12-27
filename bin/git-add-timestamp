@@ -37,6 +37,9 @@ do
             continue
         fi
 
+        # Skip unchanged files
+        git diff --cached --quiet -- "$f" && continue
+
         export GIT_AUTHOR_DATE="$TIMESTAMP"
         export GIT_COMMITTER_DATE="$TIMESTAMP"
 
