@@ -33,7 +33,7 @@ do
     elif [ -f "$f" ] || [ -L "$f" ]
     then
 
-        if ! TIMESTAMP=$(mtime "$f")
+        if ! timestamp=$(mtime "$f")
         then
             >&2 echo "Can't stat $f"
             continue
@@ -48,8 +48,8 @@ do
         # Skip unchanged files
         git diff --cached --quiet -- "$f" && continue
 
-        export GIT_AUTHOR_DATE="$TIMESTAMP"
-        export GIT_COMMITTER_DATE="$TIMESTAMP"
+        export GIT_AUTHOR_DATE="$timestamp"
+        export GIT_COMMITTER_DATE="$timestamp"
 
         if ! git commit -m "Import $f" -- "$f"
         then
