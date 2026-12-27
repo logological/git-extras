@@ -8,33 +8,38 @@
 
 if [ $# -eq 0 ]
 then
-	>&2 echo "Usage: git add-timestamp filename [...]"
-	exit 1
+    >&2 echo "Usage: git add-timestamp filename [...]"
+    exit 1
 fi
 
 export GIT_LITERAL_PATHSPECS=1
 
 for f in "$@"
 do
-	if [ -d "$f" ]
-	then
-		( cd -- "$f" && git add-timestamp * ) || exit 1
-	elif [ -f "$f" ]
-	then
-		TIMESTAMP=$(stat -c "%y" -- "$f") || >&2 echo "Can't stat $f"
+    if [ -d "$f" ]
+    then
+        ( cd -- "$f" && git add-timestamp * ) || exit 1
+    elif [ -f "$f" ]
+    then
 
-		if ! git add -- "$f"
-		then
-			>&2 echo "Can't add $f"
-		fi
+        if ! TIMESTAMP=$(stat -c "%y" -- "$f")
+        then
+            >&2 echo "Can't stat $f"
+            continue
+        fi
 
-		export GIT_AUTHOR_DATE="$TIMESTAMP"
-		export GIT_COMMITTER_DATE="$TIMESTAMP"
+        if ! git add -- "$f"
+        then
+            >&2 echo "Can't add $f"
+            continue
+        fi
 
-		if ! git commit -m "Added $f" -- "$f"
-		then
-			>&2 echo "Can't commit $f"
-		fi
-	fi
+        export GIT_AUTHOR_DATE="$TIMESTAMP"
+        export GIT_COMMITTER_DATE="$TIMESTAMP"
+
+        if ! git commit -m "Added $f" -- "$f"
+        then
+            >&2 echo "Can't commit $f"
+        fi
+    fi
 done
-
