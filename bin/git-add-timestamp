@@ -19,10 +19,10 @@ for f in "$@"
 do
     [ "$(basename -- "$f")" = ".git" ] && continue
 
-    if [ -d "$f" ]
+    if [ -d "$f" ] && [ ! -L "$f" ]
     then
         ( cd -- "$f" && git add-timestamp * ) || exit 1
-    elif [ -f "$f" ]
+    elif [ -f "$f" ] || [ -L "$f" ]
     then
 
         if ! TIMESTAMP=$(stat -c "%y" -- "$f")
