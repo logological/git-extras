@@ -15,6 +15,14 @@ fi
 export GIT_LITERAL_PATHSPECS=1
 shopt -s dotglob
 
+# Support both GNU and BSD stat
+if stat -c "%y" . >/dev/null 2>&1
+then
+    mtime() { stat -c "%y" -- "$1"; }
+else
+    mtime() { stat -f "%Sm" -t "%Y-%m-%d %H:%M:%S %z" -- "$1"; }
+fi
+
 for f in "$@"
 do
     [ "$(basename -- "$f")" = ".git" ] && continue
@@ -25,7 +33,7 @@ do
     elif [ -f "$f" ] || [ -L "$f" ]
     then
 
-        if ! TIMESTAMP=$(stat -c "%y" -- "$f")
+        if ! TIMESTAMP=$(mtime "$f")
         then
             >&2 echo "Can't stat $f"
             continue
