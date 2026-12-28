@@ -4,8 +4,8 @@
 # timestamps for the author and/or committer dates
 
 usage() {
-    >&2 echo "Usage: git add-timestamp [--timestamp=(both|author|committer)]" \
-        "[<option>...] [--] <pathspec>..."
+    >&2 echo "Usage: git add-timestamp [--timestam=(both|author|committer)]" \
+        "[<option>...] [--] <path>..."
     exit 1
 }
 
