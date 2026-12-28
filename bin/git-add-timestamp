@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
-#
-# git add-timestamp
-# By Tristan Miller
-#
-# Adds and commits files to a Git repository, dating the commits
-# to their modification timestamps
+
+# Adds and commits files to a Git repository, using their
+# timestamps for the author and/or committer dates
 
 usage() {
     >&2 echo "Usage: git add-timestamp [--timestamp=(both|author|committer)]" \
